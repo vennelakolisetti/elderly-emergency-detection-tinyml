@@ -1,175 +1,93 @@
-# Emergency Detection System for Elderly Individuals Living Alone
+# ML-Based Embedded System for Real-Time Condition Monitoring and Emergency Detection in Elderly Care
 
-![TinyML](https://img.shields.io/badge/TinyML-Edge%20AI-blue) ![Edge Impulse](https://img.shields.io/badge/ML-Edge%20Impulse-purple) ![Arduino](https://img.shields.io/badge/Arduino-C%2FC%2B%2B-00979D) ![Platform](https://img.shields.io/badge/Platform-XIAO%20nRF52840-blue)
+EG7018 — Embedded Systems for Condition Monitoring and Control | Team 6
 
-## Project overview
+**Authors:** Vennela Kolisetti and Sai Aditya Pallela
 
-Academic project for EG7018 — Embedded Systems for Condition Monitoring and Control. The goal is a real-time wearable emergency detection prototype for older adults living alone, combining IMU movement recognition and microphone-based keyword spotting using two independent Edge Impulse models.
+## Overview
 
-## Problem definition
+Two independent Seeed XIAO nRF52840 Sense nodes perform local TinyML inference for elderly-care emergency monitoring, with OLED, RGB LED and buzzer feedback. No cloud connection is required for inference.
 
-Older adults living alone may experience falls, sudden illness, limited mobility and situations in which manual emergency controls are difficult to reach. The project explores automatic motion monitoring and hands-free distress recognition as complementary ways to identify potential emergencies and communicate actionable information to caregivers.
+## Edge Impulse models
 
-## Objectives and requirements
+| Model | Public project | Reported configuration |
+|---|---|---|
+| Motion | [937508](https://studio.edgeimpulse.com/public/937508/live) | WALK, IDLE, FALL; 100 Hz, 2 s windows, FFT spectral analysis, two dense layers; K-means anomaly detection explored |
+| Voice | [936576](https://studio.edgeimpulse.com/public/936576/live) | HELP, PAIN, MEDICINE, NOISE; 16 kHz, 1 s windows, 13 MFCC coefficients, 20 ms frames, 10 ms stride, 2D CNN |
 
-| Requirement | Coursework target |
-| --- | --- |
-| Motion recognition | Two movement classes and anomaly detection |
-| Voice recognition | Three words or phrases |
-| Classifier and deployment accuracy | At least 70% for each model (target, not measured result) |
-| Data | Self-collected and labelled IMU and voice samples |
-| Embedded platform | Seeed XIAO nRF52840 development platform |
-| Deployment | Two Arduino prototypes |
-| Response | Local indication and simulated Wi-Fi caregiver notification |
+The report describes at least 50 samples per motion class and at least 40 per keyword class, with 80:20 training/testing splits. Audio was recorded under varying acoustic conditions and fall recordings included different orientations.
 
-## Public Edge Impulse projects
+## Hardware and tools
 
-| Pipeline | Project ID | Live project |
-| --- | --- | --- |
-| Motion classification and anomaly detection | 937508 | [Explore motion model](https://studio.edgeimpulse.com/public/937508/live) |
-| Voice classification and keyword spotting | 936576 | [Explore voice model](https://studio.edgeimpulse.com/public/936576/live) |
+Two XIAO nRF52840 Sense boards, onboard LSM6DS3 IMU and PDM microphone, SSD1306 128x64 I2C OLED displays, onboard RGB LEDs, GPIO 3 buzzer, Arduino IDE, U8x8lib, PDM and LSM6DS3 libraries, exported Edge Impulse Arduino libraries.
 
-## Proposed system architecture
+## System architecture
 
 ```mermaid
 flowchart TD
-    A[IMU accelerometer] --> B[Motion preprocessing]
-    B --> C[Movement classifier and anomaly detection]
-    D[Microphone] --> E[Audio preprocessing]
-    E --> F[Keyword classifier]
-    C --> G[Emergency response logic]
-    F --> G
-    G --> H[OLED or serial status]
-    G --> I[LED or buzzer]
-    G --> J[Simulated caregiver notification]
+ A[PDM microphone] --> B[Voice node: MFCC and CNN]
+ C[LSM6DS3 accelerometer] --> D[Motion node: spectral features and classifier]
+ B --> E[Voice OLED, LED and buzzer]
+ D --> F[Motion OLED, LED and buzzer]
+ D --> G[Serial1 status messages]
 ```
 
-This diagram represents the intended architecture; integrated operation is not independently verified.
+## Voice firmware flow
 
-## Hardware and software
-
-| Component | Intended role |
-| --- | --- |
-| XIAO nRF52840 development platform | Embedded inference and control |
-| IMU | Motion data acquisition |
-| Microphone | Voice data acquisition |
-| MicroSD card | Lab data recording support |
-| OLED display | Status and alert messages |
-| LEDs / buzzer | Visual and audible indications |
-| Servo motor | Optional inactivity reminder |
-| Edge Impulse Studio | Dataset management, feature extraction, training and evaluation |
-| Arduino IDE / C/C++ | Embedded deployment and response logic |
-
-The exact board variant, wiring, peripheral configuration and memory consumption remain to be documented. Wi-Fi notification is a simulated requirement; the nRF52840 does not provide native Wi-Fi.
-
-## 1. Motion detection and anomaly detection
-
-**Model:** [Edge Impulse project 937508](https://studio.edgeimpulse.com/public/937508/live)
-
-### Data acquisition and preprocessing
-
-The coursework calls for recording self-collected accelerometer samples, labelling two chosen movements, and evaluating anomalous motion. Example activities from the brief include walking, sitting and standing; possible abnormal patterns include sudden jerks, falls and inactivity. These examples are not confirmed model labels.
-
-The intended workflow is to inspect sensor traces, establish training and testing datasets, compare feature extraction methods and evaluate how well features separate movements.
-
-### Model development
-
-- Configure the IMU input window and sampling settings.
-- Compare motion feature extraction methods.
-- Train a movement classifier and evaluate anomaly detection settings.
-- Inspect classification errors and potential confusion between abrupt normal movements and unusual events.
-- Refine data coverage and preprocessing before embedded deployment.
-
-### Proposed Arduino response
-
-| Detected condition (illustrative) | Intended response |
-| --- | --- |
-| Normal movement | Safe status on display or serial output |
-| Potential fall or anomalous movement | Warning message and buzzer or LED |
-| Prolonged inactivity | Optional servo-based reminder |
-
-An anomaly is not proof of a fall. Actual labels, thresholds and firmware behavior require verification.
-
-## 2. Voice detection and keyword spotting
-
-**Model:** [Edge Impulse project 936576](https://studio.edgeimpulse.com/public/936576/live)
-
-### Data acquisition and preprocessing
-
-The coursework requires three selected words or phrases recorded by the student. Example keywords in the report template are Help, Emergency and Stop; these are illustrative, not verified labels. The template also recommends varying voice tone and noise conditions and collecting silence or household background sounds.
-
-### Model development
-
-- Configure audio input windows and preprocessing.
-- Explore Mel-frequency cepstral coefficients (MFCC) and their parameters.
-- Compare classification models for accuracy, inference speed and memory use.
-- Review misclassifications and refine the dataset.
-- Evaluate the model on held-out samples before Arduino deployment.
-
-### Proposed Arduino response
-
-| Detected condition | Intended response |
-| --- | --- |
-| Emergency keyword | Display a distress alert and optionally activate buzzer or LED |
-| Non-emergency sound | Neutral status |
-| Recognised assistance request | Simulated message appropriate to the request |
-
-## Development and deployment workflow
+Reconstructed from the report's Arduino listing, not a MATLAB Stateflow model.
 
 ```mermaid
 flowchart TD
-    A[Define emergency use cases] --> B[Record and label sensor data]
-    B --> C[Create training and testing datasets]
-    C --> D[Configure Edge Impulse processing blocks]
-    D --> E[Train and tune models]
-    E --> F[Evaluate classifier and test results]
-    F --> G[Export model for Arduino]
-    G --> H[Integrate sensor input and inference]
-    H --> I[Map predictions to output responses]
-    I --> J[Test embedded prototype]
+ A[Initialize OLED, PDM and classifier] --> B[Record audio slice]
+ B --> C[Continuous inference]
+ C --> D{Prediction confidence at least 0.75?}
+ D -- No --> B
+ D -- Yes --> E{Keyword}
+ E -- help or danger --> F[Emergency: red LED and 2500 Hz buzzer]
+ E -- pain --> G[Attention: blue LED]
+ E -- medicine --> H[Medicine: green LED]
+ E -- ok --> I[Safe: green LED]
+ F --> B
+ G --> B
+ H --> B
+ I --> B
 ```
 
-For reproduction, open each public Edge Impulse project, inspect its impulse configuration and deployment options, and export the appropriate Arduino library where available. Install the library and compatible board support in Arduino IDE. Use the original project firmware when available; the repository does not currently provide verified build instructions or source sketches.
+## Motion firmware state logic
 
-## Caregiver communication and false-alarm considerations
+```mermaid
+flowchart TD
+ A[Initialize IMU, OLED and UART] --> B[Reset LEDs and acquire XYZ buffer]
+ B --> C[Run classifier]
+ C --> D{FALL score above 0.6?}
+ D -- Yes --> E[Red LED, buzzer, fall alert]
+ D -- No --> F{WALK score above 0.5?}
+ F -- Yes --> G[Green LED, safe, reset idle timer]
+ F -- No --> H{IDLE score above 0.5?}
+ H -- No --> I[Unknown / low confidence]
+ H -- Yes --> J{Idle duration above 5 seconds?}
+ J -- Yes --> K[Blue LED, inactivity warning]
+ J -- No --> L[Blue LED, monitoring]
+ E --> M[Send status over Serial1]
+ G --> M
+ I --> M
+ K --> M
+ L --> M
+ M --> B
+```
 
-Potential recipients include family, professional caregivers, emergency responders and community support. The design should communicate the type and urgency of the detected event. Example messages include a potential fall warning, a request for assistance or a routine check-in. The coursework calls for considering false alarms, including distinguishing rapid sitting from a fall. Representative data, confidence thresholds and repeated-event checks are possible design improvements, not confirmed implemented features.
+## Reported implementation and limitations
 
-## Evaluation and reproducibility
+The report describes Arduino deployment on two boards and local alert demonstrations. The voice code uses a 0.75 threshold, while motion code uses 0.6 for falls and 0.5 for walking and idle. The motion sketch uses a 5 ms acquisition delay despite the reported 100 Hz training rate; sampling consistency needs checking. Voice code handles help/danger and ok labels whereas the dataset description lists HELP and NOISE; exported model labels should be checked. Serial1 is configured at 115200 baud and sends status strings; actual ambulance calls or remote caregiver notifications are not demonstrated by those strings. BLE cooperation and central-hub notifications are future extensions.
 
-| Evidence | Motion | Voice |
-| --- | --- | --- |
-| Public Edge Impulse link | Available | Available |
-| Dataset size and train/test split | Not verified | Not verified |
-| Actual class labels | Not verified | Not verified |
-| Input sampling and window parameters | Not verified | Not verified |
-| Feature extraction parameters | Not verified | Not verified |
-| Network architecture and training settings | Not verified | Not verified |
-| Classifier accuracy and confusion matrix | Not verified | Not verified |
-| Held-out testing accuracy | Not verified | Not verified |
-| Deployment accuracy, RAM, flash and latency | Not verified | Not verified |
-| Original Arduino firmware and hardware demonstration | Not supplied | Not supplied |
+## Report figures
 
-The 70% coursework target must not be interpreted as an achieved accuracy. A complete evaluation should include dataset screenshots, impulse design, classifier results, model testing, MFCC parameters for voice, anomaly settings for motion, and demonstration of embedded responses.
+The final report contains nine Edge Impulse screenshots (PDF pages 11–15) and nine system-flowchart images (pages 24–26). Original image assets are pending upload. The Mermaid diagrams above are reconstructed from the firmware and report text, not extracted originals.
 
-## Technical areas covered
+## Evaluation
 
-TinyML, edge AI, embedded C/C++, Arduino, nRF52840, IMU signal processing, audio processing, keyword spotting, anomaly detection, sensor data labelling, model evaluation, embedded inference and condition monitoring.
+The coursework target was at least 70% accuracy. Exact classifier and held-out test metrics should be transcribed from the original screenshots rather than inferred. The report describes iterative improvement through varied acoustic conditions and fall orientations.
 
-## References and academic context
+## Safety
 
-- EG7018 Session 10 laboratory instructions.
-- Project 2 challenge definition worksheet.
-- Project 2 full report template.
-- [Edge Impulse keyword spotting tutorial](https://docs.edgeimpulse.com/tutorials/end-to-end/keyword-spotting).
-- Public Edge Impulse model links above.
-
-The academic documents describe requirements and proposed examples rather than completed experimental results. Original coursework documents are not redistributed here.
-
-## Limitations
-
-This is an academic prototype, not a validated medical or emergency-response device. It should not replace professional monitoring or emergency services. The two-model architecture, output mappings and notification design are described as intended functionality until implementation evidence is available.
-
-## Author
-
-Vennela Kolisetti
+Academic prototype only; not a validated medical device or emergency response service.
