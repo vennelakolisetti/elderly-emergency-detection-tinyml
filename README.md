@@ -10,16 +10,19 @@ Two independent Seeed XIAO nRF52840 Sense nodes perform local TinyML inference f
 
 ## Edge Impulse models
 
-| Model | Public project | Reported configuration |
+| Model | Edge Impulse project | Configuration |
 |---|---|---|
 | Motion | [937508](https://studio.edgeimpulse.com/public/937508/live) | WALK, IDLE, FALL; 100 Hz, 2 s windows, FFT spectral analysis, two dense layers; K-means anomaly detection explored |
 | Voice | [936576](https://studio.edgeimpulse.com/public/936576/live) | HELP, PAIN, MEDICINE, NOISE; 16 kHz, 1 s windows, 13 MFCC coefficients, 20 ms frames, 10 ms stride, 2D CNN |
 
-The report describes at least 50 samples per motion class and at least 40 per keyword class, with 80:20 training/testing splits. Audio was recorded under varying acoustic conditions and fall recordings included different orientations.
+The dataset has at least 50 samples per motion class and at least 40 per keyword class, split 80:20 for training and testing. Audio was recorded in varying acoustic conditions, and falls were recorded in different orientations.
 
 ## Hardware and tools
 
-Two XIAO nRF52840 Sense boards, onboard LSM6DS3 IMU and PDM microphone, SSD1306 128x64 I2C OLED displays, onboard RGB LEDs, GPIO 3 buzzer, Arduino IDE, U8x8lib, PDM and LSM6DS3 libraries, exported Edge Impulse Arduino libraries.
+- **Boards:** two Seeed XIAO nRF52840 Sense, with onboard LSM6DS3 IMU, PDM microphone and RGB LED
+- **Display:** SSD1306 128x64 I2C OLED on each node
+- **Alert:** buzzer on GPIO 3
+- **Software:** Arduino IDE, Edge Impulse Arduino libraries, U8x8lib, PDM and LSM6DS3 libraries
 
 ## System architecture
 
@@ -33,8 +36,6 @@ flowchart TD
 ```
 
 ## Voice firmware flow
-
-Reconstructed from the report's Arduino listing, not a MATLAB Stateflow model.
 
 ```mermaid
 flowchart TD
@@ -76,18 +77,28 @@ flowchart TD
  M --> B
 ```
 
-## Reported implementation and limitations
+## Alert thresholds
 
-The report describes Arduino deployment on two boards and local alert demonstrations. The voice code uses a 0.75 threshold, while motion code uses 0.6 for falls and 0.5 for walking and idle. The motion sketch uses a 5 ms acquisition delay despite the reported 100 Hz training rate; sampling consistency needs checking. Voice code handles help/danger and ok labels whereas the dataset description lists HELP and NOISE; exported model labels should be checked. Serial1 is configured at 115200 baud and sends status strings; actual ambulance calls or remote caregiver notifications are not demonstrated by those strings. BLE cooperation and central-hub notifications are future extensions.
+| Node | Class | Minimum score |
+|---|---|---|
+| Voice | Any keyword | 0.75 |
+| Motion | FALL | 0.6 |
+| Motion | WALK, IDLE | 0.5 |
 
-## Report figures
+The motion node also sends its status as text over Serial1 at 115200 baud.
 
-The final report contains nine Edge Impulse screenshots (PDF pages 11–15) and nine system-flowchart images (pages 24–26). Original image assets are pending upload. The Mermaid diagrams above are reconstructed from the firmware and report text, not extracted originals.
+## Project status and limitations
 
-## Evaluation
+- The Arduino sketches and measured accuracy results are not in this repository yet. The coursework target was at least 70% accuracy.
+- The motion sketch uses a 5 ms delay between samples, while the model was trained on 100 Hz data, so the live sampling rate may not match the training rate.
+- The voice sketch handles `danger` and `ok` labels that are not in the dataset classes listed above.
+- Alerts are local only. The system does not call an ambulance or notify a caregiver remotely.
 
-The coursework target was at least 70% accuracy. Exact classifier and held-out test metrics should be transcribed from the original screenshots rather than inferred. The report describes iterative improvement through varied acoustic conditions and fall orientations.
+## Future improvements
+
+- Link the two nodes over BLE.
+- Send notifications to a central hub.
 
 ## Safety
 
-Academic prototype only; not a validated medical device or emergency response service.
+Academic prototype only. It is not a validated medical device or emergency response service.
